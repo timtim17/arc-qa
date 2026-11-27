@@ -32,7 +32,6 @@ jobs:
           --sourcemap
           --target=browser
           --minify
-          --public-path=/arc-qa/
 
       - uses: actions/upload-pages-artifact@v5
         with:
