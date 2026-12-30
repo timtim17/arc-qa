@@ -33,6 +33,13 @@ jobs:
           --target=browser
           --minify
 
+      # SPA fallback for clean URLs on root/custom-domain deployments.
+      # Assets stay relative in index.html; 404.html is served from arbitrary
+      # paths, so anchor its relative asset URLs at the site root.
+      - run: |
+          cp dist/index.html dist/404.html
+          sed -i 's|<head>|<head><base href="/" />|' dist/404.html
+
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist

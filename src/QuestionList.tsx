@@ -1,6 +1,8 @@
 import { useQuery } from "@tanstack/preact-query";
-import { Link, useSearchParams } from "wouter";
+import { useEffect } from "preact/hooks";
+import { Link, useLocation, useSearchParams } from "wouter";
 import { fetchQAEntries } from "./api";
+import { usesHashRouting } from "./router";
 import type { QAEntry } from "./types";
 import "@awesome.me/webawesome/dist/components/spinner/spinner.js";
 import "@awesome.me/webawesome/dist/components/callout/callout.js";
@@ -26,21 +28,54 @@ function sortEntries(entries: QAEntry[], sort: Sort): QAEntry[] {
   return sort === "newest" ? [...entries].reverse() : [...entries];
 }
 
+function getStoredValue<T extends string>(key: string, valid: T[], fallback: T): T {
+  const stored = localStorage.getItem(key);
+  return valid.includes(stored as T) ? (stored as T) : fallback;
+}
+
+function buildSearchParams(filter: Filter, sort: Sort): string {
+  const params = new URLSearchParams();
+  if (filter !== "all") params.set("filter", filter);
+  if (sort !== "newest") params.set("sort", sort);
+  return params.toString();
+}
+
 export function QuestionList() {
-  const [searchParams, setSearchParams] = useSearchParams();
-  const rawFilter = searchParams.get("filter") ?? "all";
+  const [location, navigate] = useLocation();
+  const [searchParams] = useSearchParams();
+  const rawFilter = searchParams.get("filter");
+  const rawSort = searchParams.get("sort");
   const filter: Filter = VALID_FILTERS.includes(rawFilter as Filter)
     ? (rawFilter as Filter)
-    : "all";
-  const rawSort = searchParams.get("sort") ?? "newest";
+    : getStoredValue("arc-qa-filter", VALID_FILTERS, "all");
   const sort: Sort = VALID_SORTS.includes(rawSort as Sort)
     ? (rawSort as Sort)
-    : "newest";
+    : getStoredValue("arc-qa-sort", VALID_SORTS, "newest");
 
-  const setFilter = (f: Filter) =>
-    setSearchParams((p) => { p.set("filter", f); return p; }, { replace: true });
-  const setSort = (s: Sort) =>
-    setSearchParams((p) => { p.set("sort", s); return p; }, { replace: true });
+  const setParams = (nextFilter: Filter, nextSort: Sort) => {
+    // Update storage first so removing URL params doesn't fall back to stale values
+    localStorage.setItem("arc-qa-filter", nextFilter);
+    localStorage.setItem("arc-qa-sort", nextSort);
+    const query = buildSearchParams(nextFilter, nextSort);
+    const url = query ? `${location}?${query}` : usesHashRouting ? `${location}?` : location;
+    navigate(url, { replace: true });
+  };
+  const setFilter = (f: Filter) => setParams(f, sort);
+  const setSort = (s: Sort) => setParams(filter, s);
+
+  useEffect(() => {
+    localStorage.setItem("arc-qa-filter", filter);
+    localStorage.setItem("arc-qa-sort", sort);
+  }, [filter, sort]);
+
+  // Keep the URL shareable and in sync with the restored settings
+  useEffect(() => {
+    const desired = buildSearchParams(filter, sort);
+    if (searchParams.toString() !== desired) {
+      const url = desired ? `${location}?${desired}` : usesHashRouting ? `${location}?` : location;
+      navigate(url, { replace: true });
+    }
+  }, [filter, sort, location, navigate, searchParams]);
 
   const { data, isLoading, isError, error } = useQuery({
     queryKey: ["qa-entries"],
@@ -157,7 +192,7 @@ export function QuestionList() {
             return (
               <li key={entry.id}>
                 <Link
-                  href={`/questions/${entry.id}`}
+                  href={usesHashRouting ? `/questions/${entry.id}?` : `/questions/${entry.id}`}
                   class="question-card-link"
                 >
                   <wa-card>

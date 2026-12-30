@@ -153,7 +153,8 @@ body {
 
 @media (max-width: 600px) {
   .filter-bar {
-    row-gap: 0.5rem;
+    row-gap: 0.75rem;
+    margin-bottom: 1rem;
   }
 
   .filter-btn {
@@ -163,7 +164,7 @@ body {
   .sort-control {
     flex-basis: 100%;
     margin-left: 0;
-    padding-bottom: 0.5rem;
+    padding-bottom: 0;
   }
 
   .sort-trigger {
