@@ -93,6 +93,8 @@ body {
 /* ── Filter bar ── */
 .filter-bar {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 0;
   border-bottom: 2px solid var(--wa-color-neutral-200);
   margin-bottom: 1.5rem;
@@ -131,6 +133,52 @@ body {
 .filter-btn:hover .filter-btn-count,
 .filter-btn--active .filter-btn-count {
   color: var(--arc-blue);
+}
+
+.sort-control {
+  margin-left: auto;
+  padding-bottom: 0.25rem;
+}
+
+.sort-dropdown {
+  display: block;
+}
+
+.sort-trigger {
+  min-width: 9rem;
+  font-size: var(--wa-font-size-s);
+  --wa-color-neutral-fill-normal: var(--wa-color-neutral-fill-quiet);
+  --wa-color-neutral-on-normal: var(--wa-color-text-quiet);
+}
+
+@media (max-width: 600px) {
+  .filter-bar {
+    row-gap: 0.5rem;
+  }
+
+  .filter-btn {
+    padding-inline: 0.65rem;
+  }
+
+  .sort-control {
+    flex-basis: 100%;
+    margin-left: 0;
+    padding-bottom: 0.5rem;
+  }
+
+  .sort-trigger {
+    width: 100%;
+    min-height: 2.75rem;
+  }
+
+  .sort-dropdown::part(menu) {
+    width: calc(100vw - 2rem);
+  }
+
+  .sort-dropdown wa-dropdown-item {
+    min-height: 2.75rem;
+    padding-block: 0.6rem;
+  }
 }
 
 .empty-filter {

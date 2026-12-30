@@ -1,15 +1,30 @@
 import { useQuery } from "@tanstack/preact-query";
 import { Link, useSearchParams } from "wouter";
 import { fetchQAEntries } from "./api";
+import type { QAEntry } from "./types";
 import "@awesome.me/webawesome/dist/components/spinner/spinner.js";
 import "@awesome.me/webawesome/dist/components/callout/callout.js";
 import "@awesome.me/webawesome/dist/components/card/card.js";
 import "@awesome.me/webawesome/dist/components/badge/badge.js";
 import "@awesome.me/webawesome/dist/components/icon/icon.js";
+import "@awesome.me/webawesome/dist/components/button/button.js";
+import "@awesome.me/webawesome/dist/components/dropdown/dropdown.js";
+import "@awesome.me/webawesome/dist/components/dropdown-item/dropdown-item.js";
 
 type Filter = "all" | "answered" | "unanswered";
+type Sort = "newest" | "oldest";
 
 const VALID_FILTERS: Filter[] = ["all", "answered", "unanswered"];
+const VALID_SORTS: Sort[] = ["newest", "oldest"];
+
+const SORT_LABELS: Record<Sort, string> = {
+  newest: "Newest first",
+  oldest: "Oldest first",
+};
+
+function sortEntries(entries: QAEntry[], sort: Sort): QAEntry[] {
+  return sort === "newest" ? [...entries].reverse() : [...entries];
+}
 
 export function QuestionList() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -17,9 +32,15 @@ export function QuestionList() {
   const filter: Filter = VALID_FILTERS.includes(rawFilter as Filter)
     ? (rawFilter as Filter)
     : "all";
+  const rawSort = searchParams.get("sort") ?? "newest";
+  const sort: Sort = VALID_SORTS.includes(rawSort as Sort)
+    ? (rawSort as Sort)
+    : "newest";
 
   const setFilter = (f: Filter) =>
     setSearchParams((p) => { p.set("filter", f); return p; }, { replace: true });
+  const setSort = (s: Sort) =>
+    setSearchParams((p) => { p.set("sort", s); return p; }, { replace: true });
 
   const { data, isLoading, isError, error } = useQuery({
     queryKey: ["qa-entries"],
@@ -50,12 +71,13 @@ export function QuestionList() {
   const answeredCount = all.filter((e) => e.answer !== "").length;
   const unansweredCount = all.length - answeredCount;
 
-  const visible =
+  const filtered =
     filter === "answered"
       ? all.filter((e) => e.answer !== "")
       : filter === "unanswered"
       ? all.filter((e) => e.answer === "")
       : all;
+  const visible = sortEntries(filtered, sort);
 
   return (
     <main class="page">
@@ -88,6 +110,39 @@ export function QuestionList() {
         >
           Unanswered <span class="filter-btn-count">({unansweredCount})</span>
         </button>
+        <div class="sort-control">
+          <wa-dropdown
+            class="sort-dropdown"
+            size="s"
+            placement="bottom-end"
+            distance={4}
+          >
+            <wa-button
+              slot="trigger"
+              class="sort-trigger"
+              size="s"
+              appearance="filled"
+              pill
+              with-caret
+            >
+              {SORT_LABELS[sort]}
+            </wa-button>
+            {VALID_SORTS.map((s) => (
+              <wa-dropdown-item
+                key={s}
+                value={s}
+                onClick={() => setSort(s)}
+              >
+                <wa-icon
+                  slot="icon"
+                  name="check"
+                  style={sort === s ? "" : "visibility: hidden;"}
+                />
+                {SORT_LABELS[s]}
+              </wa-dropdown-item>
+            ))}
+          </wa-dropdown>
+        </div>
       </div>
 
       {visible.length === 0 ? (
