@@ -27,12 +27,56 @@ body {
   text-decoration: none;
   height: 100%;
   padding: 0.6rem 0;
+  cursor: pointer;
+}
+
+.site-header-logo:focus-visible {
+  outline: 2px solid var(--arc-blue);
+  outline-offset: 2px;
+  border-radius: 0.25rem;
+}
+
+.site-logo-mark {
+  display: flex;
+  height: 100%;
+  aspect-ratio: 1;
+  flex-shrink: 0;
 }
 
 .site-logo-graphic {
   height: 100%;
-  width: auto;
-  aspect-ratio: 1;
+  width: 100%;
+  overflow: visible;
+}
+
+.logo-path {
+  fill: #fff;
+  transition: fill 0.2s ease;
+}
+
+.site-header-logo:hover .logo-path-blue,
+.site-header-logo:focus-visible .logo-path-blue {
+  fill: var(--arc-blue);
+  filter: url(#arc-logo-glow-blue);
+}
+
+.site-header-logo:hover .logo-path-red,
+.site-header-logo:focus-visible .logo-path-red {
+  fill: var(--arc-red);
+  filter: url(#arc-logo-glow-red);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .logo-path {
+    transition: none;
+  }
+}
+
+.site-logo-extended {
+  /* The SVG has lots of transparent padding around the wordmark; keep it from
+     extending the link's hover/click area below the header. Clicks still hit
+     the link itself anywhere over the visible wordmark. */
+  pointer-events: none;
 }
 
 /* Hide wordmark on narrow viewports */
