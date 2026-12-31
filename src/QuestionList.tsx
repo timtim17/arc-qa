@@ -1,7 +1,8 @@
 import { useQuery } from "@tanstack/preact-query";
 import { useEffect } from "preact/hooks";
 import { Link, useLocation, useSearchParams } from "wouter";
-import { fetchQAEntries } from "./api";
+import { fetchQAEntries, qaEntriesQueryKey } from "./api";
+import { SeasonSelector } from "./SeasonSelector";
 import { usesHashRouting } from "./router";
 import type { QAEntry } from "./types";
 import "@awesome.me/webawesome/dist/components/spinner/spinner.js";
@@ -40,7 +41,7 @@ function buildSearchParams(filter: Filter, sort: Sort): string {
   return params.toString();
 }
 
-export function QuestionList() {
+export function QuestionList({ year }: { year: number }) {
   const [location, navigate] = useLocation();
   const [searchParams] = useSearchParams();
   const rawFilter = searchParams.get("filter");
@@ -52,13 +53,15 @@ export function QuestionList() {
     ? (rawSort as Sort)
     : getStoredValue("arc-qa-sort", VALID_SORTS, "newest");
 
+  const buildUrl = (path: string, query: string) =>
+    query ? `${path}?${query}` : usesHashRouting ? `${path}?` : path;
+
   const setParams = (nextFilter: Filter, nextSort: Sort) => {
     // Update storage first so removing URL params doesn't fall back to stale values
     localStorage.setItem("arc-qa-filter", nextFilter);
     localStorage.setItem("arc-qa-sort", nextSort);
     const query = buildSearchParams(nextFilter, nextSort);
-    const url = query ? `${location}?${query}` : usesHashRouting ? `${location}?` : location;
-    navigate(url, { replace: true });
+    navigate(buildUrl(location, query), { replace: true });
   };
   const setFilter = (f: Filter) => setParams(f, sort);
   const setSort = (s: Sort) => setParams(filter, s);
@@ -72,14 +75,13 @@ export function QuestionList() {
   useEffect(() => {
     const desired = buildSearchParams(filter, sort);
     if (searchParams.toString() !== desired) {
-      const url = desired ? `${location}?${desired}` : usesHashRouting ? `${location}?` : location;
-      navigate(url, { replace: true });
+      navigate(buildUrl(location, desired), { replace: true });
     }
   }, [filter, sort, location, navigate, searchParams]);
 
   const { data, isLoading, isError, error } = useQuery({
-    queryKey: ["qa-entries"],
-    queryFn: fetchQAEntries,
+    queryKey: qaEntriesQueryKey(year),
+    queryFn: () => fetchQAEntries(year),
   });
 
   if (isLoading) {
@@ -96,7 +98,7 @@ export function QuestionList() {
       <div class="status-container">
         <wa-callout variant="danger">
           <wa-icon slot="icon" name="circle-exclamation" />
-          Failed to load Q&amp;A data: {(error as Error).message}
+          Failed to load {year} Q&amp;A data: {(error as Error).message}
         </wa-callout>
       </div>
     );
@@ -117,13 +119,21 @@ export function QuestionList() {
   return (
     <main class="page">
       <div class="page-header">
-        <h1>Q<span>&amp;</span>A</h1>
-        <p class="subtitle">
-          {answeredCount} of {all.length} answered
-          {unansweredCount > 0 && (
-            <span class="subtitle-pending"> · {unansweredCount} unanswered</span>
-          )}
-        </p>
+        <div>
+          <h1>Q<span>&amp;</span>A</h1>
+          <p class="subtitle">
+            {answeredCount} of {all.length} answered
+            {unansweredCount > 0 && (
+              <span class="subtitle-pending"> · {unansweredCount} unanswered</span>
+            )}
+          </p>
+        </div>
+        <SeasonSelector
+          year={year}
+          onSelect={(nextYear) =>
+            navigate(buildUrl(`/${nextYear}`, buildSearchParams(filter, sort)))
+          }
+        />
       </div>
 
       <div class="filter-bar" role="group" aria-label="Filter questions">
@@ -192,7 +202,11 @@ export function QuestionList() {
             return (
               <li key={entry.id}>
                 <Link
-                  href={usesHashRouting ? `/questions/${entry.id}?` : `/questions/${entry.id}`}
+                  href={
+                    usesHashRouting
+                      ? `/${year}/questions/${entry.id}?`
+                      : `/${year}/questions/${entry.id}`
+                  }
                   class="question-card-link"
                 >
                   <wa-card>

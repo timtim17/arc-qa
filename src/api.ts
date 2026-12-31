@@ -1,13 +1,20 @@
 import Papa from "papaparse";
 import type { QAEntry } from "./types";
+import { getSeason } from "./years";
 
-const CSV_URL =
-  "https://docs.google.com/spreadsheets/d/e/2PACX-1vSs4GiIhq2d259VWLSBI5EBmx3HQpX_QMh2yYZs21ygkvznMiPOgpa0M6S1P7yGiI6EpY1ovGUGba46/pub?gid=2031279298&single=true&output=csv";
+export function qaEntriesQueryKey(year: number) {
+  return ["qa-entries", year] as const;
+}
 
-export async function fetchQAEntries(): Promise<QAEntry[]> {
-  const response = await fetch(CSV_URL);
+export async function fetchQAEntries(year: number): Promise<QAEntry[]> {
+  const season = getSeason(year);
+  if (!season) {
+    throw new Error(`No Q&A sheet configured for ${year}`);
+  }
+
+  const response = await fetch(season.csvUrl);
   if (!response.ok) {
-    throw new Error(`Failed to fetch Q&A data: ${response.status}`);
+    throw new Error(`Failed to fetch Q&A data for ${year}: ${response.status}`);
   }
 
   const text = await response.text();

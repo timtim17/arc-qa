@@ -26,3 +26,8 @@ export function normalizeLegacyHashUrl() {
   const search = path === "/" ? window.location.search : "";
   window.history.replaceState(null, "", path + search);
 }
+
+/** Append the current query string to a redirect target, dropping an empty "?". */
+export function legacyRedirectTarget(pathname: string, search: string): string {
+  return search && search !== "?" ? `${pathname}${search}` : pathname;
+}

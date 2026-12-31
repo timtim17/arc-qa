@@ -100,7 +100,23 @@ body {
 }
 
 .page-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
   margin-bottom: 1rem;
+}
+
+.season-dropdown {
+  display: block;
+  flex-shrink: 0;
+}
+
+.season-trigger {
+  min-width: 8.5rem;
+  font-size: var(--wa-font-size-s);
+  --wa-color-neutral-fill-normal: var(--wa-color-neutral-fill-quiet);
+  --wa-color-neutral-on-normal: var(--wa-color-text-quiet);
 }
 
 .page-header h1 {
@@ -132,6 +148,13 @@ body {
   padding: 2rem;
   text-align: center;
   color: var(--wa-color-text-quiet);
+}
+
+.unavailable-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
 }
 
 /* ── Filter bar ── */
@@ -293,6 +316,10 @@ body {
 
 /* ── Detail view ── */
 .back-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
   margin-bottom: 1.5rem;
 }
 

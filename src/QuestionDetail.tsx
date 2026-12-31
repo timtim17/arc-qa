@@ -1,6 +1,8 @@
 import { useQuery } from "@tanstack/preact-query";
-import { Link, useParams } from "wouter";
-import { fetchQAEntries } from "./api";
+import { Link, useLocation, useParams } from "wouter";
+import { fetchQAEntries, qaEntriesQueryKey } from "./api";
+import { SeasonSelector } from "./SeasonSelector";
+import { usesHashRouting } from "./router";
 import "@awesome.me/webawesome/dist/components/spinner/spinner.js";
 import "@awesome.me/webawesome/dist/components/callout/callout.js";
 import "@awesome.me/webawesome/dist/components/badge/badge.js";
@@ -9,12 +11,12 @@ import "@awesome.me/webawesome/dist/components/button/button.js";
 import "@awesome.me/webawesome/dist/components/icon/icon.js";
 import "@awesome.me/webawesome/dist/components/divider/divider.js";
 
-export function QuestionDetail() {
-  const { id } = useParams<{ id: string }>();
+export function QuestionDetail({ year, id }: { year: number; id: string }) {
+  const [, navigate] = useLocation();
 
   const { data, isLoading, isError, error } = useQuery({
-    queryKey: ["qa-entries"],
-    queryFn: fetchQAEntries,
+    queryKey: qaEntriesQueryKey(year),
+    queryFn: () => fetchQAEntries(year),
   });
 
   const entry = data?.find((e) => e.id === id);
@@ -33,7 +35,7 @@ export function QuestionDetail() {
       <div class="status-container">
         <wa-callout variant="danger">
           <wa-icon slot="icon" name="circle-exclamation" />
-          Failed to load Q&amp;A data: {(error as Error).message}
+          Failed to load {year} Q&amp;A data: {(error as Error).message}
         </wa-callout>
       </div>
     );
@@ -56,10 +58,16 @@ export function QuestionDetail() {
   return (
     <main class="page">
       <nav class="back-nav">
-        <Link href="/" class="back-link">
+        <Link href={`/${year}`} class="back-link">
           <wa-icon name="arrow-left" style="font-size: 0.85em;" />
           All questions
         </Link>
+        <SeasonSelector
+          year={year}
+          onSelect={(nextYear) =>
+            navigate(usesHashRouting ? `/${nextYear}?` : `/${nextYear}`)
+          }
+        />
       </nav>
 
       <wa-card class="detail-card">
